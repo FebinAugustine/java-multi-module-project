@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.1.0</version>
+		<relativePath/>
+	</parent>
+
+	<groupId>com.febin</groupId>
+	<artifactId>ecomm-parent</artifactId>
+	<version>1.0.0</version>
+	<packaging>pom</packaging> <!-- CRITICAL: Root parent must be pom -->
+
+	<properties>
+		<java.version>25</java.version>
+		<lombok.version>1.18.40</lombok.version>
+		<jjwt.version>0.13.0</jjwt.version>
+	</properties>
+
+	<!-- 1. REGISTRATION MATRIX: Lists your physical sub-folders -->
+	<modules>
+		<module>shared</module>
+		<module>security</module>
+		<module>auth</module>
+		<module>user</module>
+		<module>seller</module>
+		<module>shop</module>
+		<module>products</module>
+		<module>cart</module>
+		<module>order</module>
+		<module>payment</module>
+		<module>inventory</module>
+		<module>notification</module>
+		<module>review</module>
+		<module>search</module>
+		<module>admin</module>
+		<module>launcher</module> <!-- Your application bootstrapper -->
+	</modules>
+
+	<!-- 2. VERSION MANAGER: Controls all dependency versions globally -->
+	<dependencyManagement>
+		<dependencies>
+			<!-- Internal Custom Project Inter-Module Dependencies -->
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>shared</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>seller</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>security</artifactId>
+				<version>${project.version}</version> <!-- ──► ENSURE THIS LINE IS EXACTLY HERE -->
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>auth</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>user</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>shop</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>products</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>cart</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>order</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>payment</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>inventory</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>notification</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>review</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>search</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>admin</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.febin</groupId>
+				<artifactId>launcher</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+
+			<!-- External Global Third-Party Libraries -->
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-api</artifactId>
+				<version>${jjwt.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-impl</artifactId>
+				<version>${jjwt.version}</version>
+				<scope>runtime</scope>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-jackson</artifactId>
+				<version>${jjwt.version}</version>
+				<scope>runtime</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<!-- Global build settings inherited by all child components automatically -->
+	<build>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-compiler-plugin</artifactId>
+					<configuration>
+						<annotationProcessorPaths>
+							<path>
+								<groupId>org.projectlombok</groupId>
+								<artifactId>lombok</artifactId>
+								<version>${lombok.version}</version>
+							</path>
+						</annotationProcessorPaths>
+					</configuration>
+				</plugin>
+			</plugins>
+		</pluginManagement>
+	</build>
+</project>

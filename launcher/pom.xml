@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://apache.org"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Links backward to your root parent pom -->
+    <parent>
+        <groupId>com.febin</groupId>
+        <artifactId>ecomm-parent</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>launcher</artifactId>
+
+    <dependencies>
+        <!-- Pulls in all your custom feature modules so they boot together -->
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>admin</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>auth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>cart</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>inventory</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>notification</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>order</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>payment</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>products</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>review</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>search</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>seller</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>shared</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>shop</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.febin</groupId>
+            <artifactId>user</artifactId>
+        </dependency>
+
+        <!-- Core Spring Boot starter to handle HTTP requests and Web servers -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- The Spring Boot packaging plugin must live exclusively in this launcher -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
