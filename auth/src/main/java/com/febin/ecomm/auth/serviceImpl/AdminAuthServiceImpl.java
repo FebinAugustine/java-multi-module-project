@@ -10,7 +10,7 @@ import com.febin.ecomm.security.exception.ResourceNotFoundException;
 import com.febin.ecomm.security.CustomUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -31,15 +31,13 @@ import static com.febin.ecomm.security.utils.GetALong.getALong;
     ***************************************************
 */
 @Service
+@RequiredArgsConstructor
 public class AdminAuthServiceImpl implements AdminAuthService {
-    @Autowired
-    private AdminAuthRepository adminAuthRepository;
+    private final AdminAuthRepository adminAuthRepository;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
 
     private static final Logger log = LoggerFactory.getLogger(AdminAuthServiceImpl.class);
 

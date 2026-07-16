@@ -23,4 +23,5 @@ public class UserGetUserByIdResponse {
 
     // FIXED: Added a property slot to hold the customer's addresses
     private List<UserAddressModel> addresses;
+    private String image;
 }

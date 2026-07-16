@@ -49,21 +49,21 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedUser(String email, String name, String rawPassword, String roles) {
-        if (userAuthRepository.findByEmail(email) == null) {
+        if (!userAuthRepository.existsByEmail(email)) {
             UserModel user = new UserModel(null, name, email, passwordEncoder.encode(rawPassword), roles);
             userAuthRepository.save(user);
         }
     }
 
     private void seedSeller(String email, String name, String rawPassword, String roles) {
-        if (sellerAuthRepository.findByEmail(email) == null) {
+        if (!sellerAuthRepository.existsByEmail(email)) {
             SellerModel seller = new SellerModel(null, name, email, passwordEncoder.encode(rawPassword), roles);
             sellerAuthRepository.save(seller);
         }
     }
 
     private void seedAdmin(String email, String name, String rawPassword, String roles) {
-        if (adminAuthRepository.findByEmail(email) == null) {
+        if (!adminAuthRepository.existsByEmail(email)) {
             AdminModel admin = new AdminModel(null, name, email, passwordEncoder.encode(rawPassword), roles);
             adminAuthRepository.save(admin);
         }

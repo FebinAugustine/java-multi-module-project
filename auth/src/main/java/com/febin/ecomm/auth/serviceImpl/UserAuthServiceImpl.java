@@ -41,11 +41,11 @@ import static com.febin.ecomm.security.utils.GetALong.getALong;
 public class UserAuthServiceImpl implements UserAuthService {
 
 
-    private UserAuthRepository userAuthRepository;
+    private final UserAuthRepository userAuthRepository;
 
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
 
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
     private final ApplicationEventPublisher eventPublisher;
     private static final Logger log = LoggerFactory.getLogger(UserAuthServiceImpl.class);

@@ -15,7 +15,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.AuthorizationDeniedException;
-import org.springframework.security.core.AuthenticatedPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -46,59 +45,53 @@ public class ProtectedAuthController {
     @Autowired
     private AdminAuthService adminAuthService;
 
-    private AuthenticatedPrincipal authenticatedPrincipal;
-
     private final JwtUtils jwtUtils;
 
     public ProtectedAuthController(JwtUtils jwtUtils) {
         this.jwtUtils = jwtUtils;
     }
 
-    @PostMapping("/user-logout/{userId}")
-    public ResponseEntity<ApiResponseDto<LogoutResponseDto>> userLogout(@PathVariable Long userId) {
-        // 1. Generate a blank, immediately expired cookie to clear the client's browser
-        ResponseCookie cleanJwtCookie = jwtUtils.getCleanJwtCookie(); // Or build manually below
+    /*
+     * DRY, role-agnostic logout.
+     *
+     * A single endpoint clears the JWT cookie and routes to the correct
+     * service based on the authenticated principal's role. The user id is
+     * taken strictly from the verified security context — never from a
+     * client-supplied path variable (which would allow one user to force
+     * logout of another). This matches the no-path-variable design used by
+     * the rest of the user/seller/admin surface.
+     *
+     * The canonical path is {@code /logout}; the legacy {@code /user-logout},
+     * {@code /seller-logout} and {@code /admin-logout} paths are retained as
+     * aliases (without any path-variable id) so existing frontends keep working
+     * while the design stays path-variable-free.
+     */
+    @PostMapping({"/logout", "/user-logout", "/seller-logout", "/admin-logout"})
+    public ResponseEntity<ApiResponseDto<LogoutResponseDto>> logout(
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        // 2. Wrap your success response string cleanly in your generic DTO wrapper
-        ApiResponseDto<LogoutResponseDto> response =
-                ApiResponseDto.success(userAuthService.userLogout(userId));
+        // 1. Resolve the authenticated principal id and role from the JWT context.
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        assert authentication != null;
+        Long userId = currentUser.getId();
+        String currentRole = String.valueOf(authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toList()));
 
-        // 3. Return the response clearing the token header
+        // 2. Route only the role-specific backend logic via a switch expression.
+        LogoutResponseDto logoutResult = switch (currentRole) {
+            case "[ROLE_USER]" -> userAuthService.userLogout(userId);
+            case "[ROLE_SELLER]" -> sellerAuthService.sellerLogout(userId);
+            case "[ROLE_ADMIN]" -> adminAuthService.adminLogout(userId);
+            default -> throw new AuthorizationDeniedException("Access Denied: Your assigned account type is unauthorized.");
+        };
+
+        // 3. Centralised cookie eviction — written exactly once.
+        ResponseCookie cleanJwtCookie = jwtUtils.getCleanJwtCookie();
+
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cleanJwtCookie.toString())
-                .body(response);
-    }
-
-    // SELLER LOGOUT ROUTE
-    @PostMapping("/seller-logout/{userId}")
-    public ResponseEntity<ApiResponseDto<LogoutResponseDto>> sellerLogout(@PathVariable Long userId) {
-        // 1. Generate a blank, immediately expired cookie to clear the client's browser
-        ResponseCookie cleanJwtCookie = jwtUtils.getCleanJwtCookie(); // Or build manually below
-
-        // 2. Wrap your success response string cleanly in your generic DTO wrapper
-        ApiResponseDto<LogoutResponseDto> response =
-                ApiResponseDto.success(sellerAuthService.sellerLogout(userId));
-
-        // 3. Return the response clearing the token header
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cleanJwtCookie.toString())
-                .body(response);
-    }
-
-    // ADMIN LOGOUT ROUTE
-    @PostMapping("/admin-logout/{userId}")
-    public ResponseEntity<ApiResponseDto<LogoutResponseDto>> adminLogout(@PathVariable Long userId) {
-        // 1. Generate a blank, immediately expired cookie to clear the client's browser
-        ResponseCookie cleanJwtCookie = jwtUtils.getCleanJwtCookie(); // Or build manually below
-
-        // 2. Wrap your success response string cleanly in your generic DTO wrapper
-        ApiResponseDto<LogoutResponseDto> response =
-                ApiResponseDto.success(adminAuthService.adminLogout(userId));
-
-        // 3. Return the response clearing the token header
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cleanJwtCookie.toString())
-                .body(response);
+                .body(ApiResponseDto.success(logoutResult));
     }
 
 /*
@@ -149,57 +142,3 @@ public class ProtectedAuthController {
 
     }
 }
-
-
-/*
-        ***************************** DRY LOGOUT IMPLEMENTATION. ***************************
-    *
-        @PostMapping("/logout") // Clean, universal endpoint without a vulnerable userId path parameter
-        public ResponseEntity<ApiResponseDto<LogoutResponseDto>> logout(
-                @AuthenticationPrincipal CustomUserDetails currentUser) { // Securely get user from JWT context
-
-            // 1. Extract the current role for auditing or specialized cache clearing
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            String currentRole = String.valueOf(authentication.getAuthorities().stream()
-                    .map(GrantedAuthority::getAuthority)
-                    .collect(Collectors.toList()));
-
-            Long userId = currentUser.getId();
-
-            // 2. DRY Strategy: Route only the specific backend logic via a switch expression
-            LogoutResponseDto logoutResult = switch (currentRole) {
-                case "[ROLE_USER]" -> userAuthService.userLogout(userId);
-                case "[ROLE_SELLER]" -> sellerAuthService.sellerLogout(userId);
-                case "[ROLE_ADMIN]" -> adminAuthService.adminLogout(userId);
-                default -> throw new AccessDeniedException("Unknown user role type.");
-            };
-
-            // 3. Centralised Cookie Eviction (Written exactly ONCE)
-            ResponseCookie cleanJwtCookie = jwtUtils.getCleanJwtCookie();
-
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.SET_COOKIE, cleanJwtCookie.toString())
-                    .body(ApiResponseDto.success(logoutResult));
-        }
-        *
-        * ANALYSIS
-        * 1. The Critique: Why the Logout Code is Not Production-GradeWhile
-        * it is great that you are testing different patterns, copying and pasting
-        * the exact same cookie-clearing logic across three endpoints creates major
-        * maintainability and security issues:
-        *
-        * Massive Code Duplication:
-        * Step 1, Step 2, and Step 3 are identical in all three methods.
-        * If you ever change your cookie name, path, or response envelope layout,
-        * you have to modify three separate places.
-        *
-        * Security Flaw (Path Variable Tampering): Because your endpoint accepts
-        * a @PathVariable Long userId, any logged-in user can maliciously hit
-        * POST /api/auth/user-logout/99 and try to force log out another user.
-        * Logouts should never rely on user-supplied URL parameters.
-        *
-        * Logout is Role-Agnostic: Clearing a browser cookie or invalidating a JWT is
-        * exactly the same cryptographic action whether the user is an Admin,
-        * a Seller, or a standard Customer. The web server does not care about
-        * their business role just to clear a token header.
-*/

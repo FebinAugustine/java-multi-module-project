@@ -39,9 +39,9 @@ import static com.febin.ecomm.security.utils.GetALong.getALong;
 public class SellerAuthServiceImpl implements SellerAuthService {
 
 
-    private SellerAuthRepository sellerAuthRepository;
-    private PasswordEncoder passwordEncoder;
-    private AuthenticationManager authenticationManager;
+    private final SellerAuthRepository sellerAuthRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
 
     private final ApplicationEventPublisher eventPublisher;
 

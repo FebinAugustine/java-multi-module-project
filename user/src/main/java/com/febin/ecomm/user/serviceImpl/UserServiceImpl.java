@@ -73,8 +73,7 @@ public class UserServiceImpl implements UserService {
                         new ResourceNotFoundException("Authentication account not found with id: " + activeUserId));
 
         // 3. Fetch current database states (Fetch-Then-Save pattern)
-        UserProfileModel profile = userRepository.findById(activeUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile entity records missing for target tracking link"));
+        UserProfileModel profile = ensureProfile(activeUserId);
 
 
         // 4. Normalized Email Uniqueness Conflict Validation Guardrail
@@ -135,8 +134,7 @@ public class UserServiceImpl implements UserService {
                             new ResourceNotFoundException("Authentication account not found with id: " + currentUserId));
 
             // 3. Fetch current database states (Fetch-Then-Save pattern)
-            profile = userRepository.findById(currentUserId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Profile entity records missing for target tracking link"));
+            profile = ensureProfile(currentUserId);
         }
 
         assert credentials != null;
@@ -148,6 +146,7 @@ public class UserServiceImpl implements UserService {
         String userPhone = profile.getPhoneNumber();
         String userGender = profile.getGender();
         LocalDate userBirthday = profile.getDateOfBirth();
+        String userImage = profile.getImage();
 
         // Access the lazy collection within the active database transactional window
         List<UserAddressModel> userAddresses = profile.getAddresses();
@@ -160,7 +159,8 @@ public class UserServiceImpl implements UserService {
                 userPhone,
                 userGender,
                 userBirthday,
-                userAddresses
+                userAddresses,
+                userImage
         );
     }
 
@@ -176,8 +176,7 @@ public class UserServiceImpl implements UserService {
         Long userId = getALong(authentication);
         log.info("Image for User with Id: {}", userId);
 
-        UserProfileModel profile = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User profile not found."));
+        UserProfileModel profile = ensureProfile(userId);
 
         String oldFileName = profile.getImage();
         String newFileName = userFileService.uploadImage(path, image);
@@ -216,6 +215,24 @@ public class UserServiceImpl implements UserService {
 
         log.info("Profile data records successfully dropped for user ID: {}", userId);
         return "Your account records and profile configurations have been permanently removed from our platform metrics.";
+    }
+
+    /**
+     * Returns the user's profile, creating a blank one on demand if it does not yet exist.
+     *
+     * <p>This guards against the gap where an auth account exists (e.g. a seeded account or one
+     * created before the {@code UserRegisteredEvent} listener was wired) but no {@code user_profiles}
+     * row was ever written. Without this, lookups would throw
+     * "Profile entity records missing for target tracking link".</p>
+     */
+    private UserProfileModel ensureProfile(Long userId) {
+        return userRepository.findById(userId)
+                .orElseGet(() -> {
+                    UserProfileModel blank = new UserProfileModel();
+                    blank.setId(userId);
+                    log.info("Auto-provisioning missing user profile for id: {}", userId);
+                    return userRepository.save(blank);
+                });
     }
 }
 

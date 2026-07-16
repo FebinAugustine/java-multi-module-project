@@ -1,6 +1,7 @@
 package com.febin.ecomm.auth.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,6 +24,7 @@ public class UserModel {
     private String name;
 
     @NotBlank
+    @Column(unique = true)
     private String email;
 
     @NotBlank

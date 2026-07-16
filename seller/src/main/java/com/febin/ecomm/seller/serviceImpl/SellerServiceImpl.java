@@ -2,6 +2,7 @@ package com.febin.ecomm.seller.serviceImpl;
 
 import com.febin.ecomm.auth.event.SellerDeletedEvent;
 import com.febin.ecomm.auth.model.SellerModel;
+import com.febin.ecomm.auth.model.UserModel;
 import com.febin.ecomm.auth.repository.SellerAuthRepository;
 import com.febin.ecomm.security.exception.ResourceNotFoundException;
 import com.febin.ecomm.seller.model.SellerBusinessAddress;
@@ -69,8 +70,7 @@ public class SellerServiceImpl implements SellerService {
                         new ResourceNotFoundException("Authentication account not found with id: " + currentSellerId));
 
         // 3. Fetch the seller profile (owns company details + embedded address)
-        SellerProfileModel profile = sellerRepository.findById(currentSellerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile entity records missing for target tracking link"));
+        SellerProfileModel profile = ensureProfile(currentSellerId);
 
         Long sellerId = credentials.getId();
         String name = credentials.getName();
@@ -108,9 +108,20 @@ public class SellerServiceImpl implements SellerService {
         Long activeSellerId = getALong(authentication);
         log.info("Seller Id from Backend: {}", activeSellerId);
 
+        SellerModel credentials = sellerAuthRepository
+                .findById(activeSellerId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Authentication account not found with id: " + activeSellerId));
+
+        if (updateRequest.getName() != null && !updateRequest.getName().isBlank()) {
+            credentials.setName(updateRequest.getName().trim());
+        }
+        if (updateRequest.getEmail() != null && !updateRequest.getEmail().isBlank()) {
+            credentials.setEmail(updateRequest.getEmail().trim());
+        }
+
         // 2. Fetch current database state (Fetch-Then-Save pattern)
-        SellerProfileModel profile = sellerRepository.findById(activeSellerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile entity records missing for target tracking link"));
+        SellerProfileModel profile = ensureProfile(activeSellerId);
 
         // 3. Null-safe corporate profile fields update
         if (updateRequest.getCompanyName() != null && !updateRequest.getCompanyName().isBlank()) {
@@ -151,12 +162,17 @@ public class SellerServiceImpl implements SellerService {
         // 5. Commit changes (Hibernate writes only modified columns)
         SellerProfileModel updatedSeller = sellerRepository.save(profile);
 
+
         log.info("Seller profile properties synchronized successfully for seller ID: {}", activeSellerId);
         return new SellerProfileUpdateResponse(
                 updatedSeller.getId(),
+                credentials.getName(),
+                credentials.getEmail(),
                 updatedSeller.getCompanyName(),
                 updatedSeller.getSupportPhoneNumber(),
-                updatedSeller.getTaxIdentificationNumber()
+                updatedSeller.getTaxIdentificationNumber(),
+                updatedSeller.getImage(),
+                updatedSeller.getBusinessAddress()
         );
     }
 
@@ -180,6 +196,25 @@ public class SellerServiceImpl implements SellerService {
         return "Your seller account records and profile configurations have been permanently removed from our platform metrics.";
     }
 
+    /**
+     * Returns the seller's profile, creating a blank one on demand if it does not yet exist.
+     *
+     * <p>Guards against the gap where a seller auth account exists (e.g. a seeded account or one
+     * created before the {@code SellerRegisteredEvent} listener was wired) but no {@code seller_profiles}
+     * row was ever written. Without this, lookups would throw
+     * "Profile entity records missing for target tracking link". Mirrors the same defensive
+     * pattern used in the user module.</p>
+     */
+    private SellerProfileModel ensureProfile(Long sellerId) {
+        return sellerRepository.findById(sellerId)
+                .orElseGet(() -> {
+                    SellerProfileModel blank = new SellerProfileModel();
+                    blank.setId(sellerId);
+                    log.info("Auto-provisioning missing seller profile for id: {}", sellerId);
+                    return sellerRepository.save(blank);
+                });
+    }
+
     @Override
     @Transactional
     public SellerProfileImageUploadResponse updateSellerProfileImage(MultipartFile image) throws IOException {
@@ -192,8 +227,7 @@ public class SellerServiceImpl implements SellerService {
         Long sellerId = getALong(authentication);
         log.info("Image for Seller with Id: {}", sellerId);
 
-        SellerProfileModel profile = sellerRepository.findById(sellerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Seller profile not found."));
+        SellerProfileModel profile = ensureProfile(sellerId);
 
         String oldFileName = profile.getImage();
         String newFileName = sellerFileService.uploadImage(path, image);

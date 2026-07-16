@@ -5,10 +5,14 @@ import lombok.Data;
 
 @Data
 public class SellerProfileUpdateRequest {
+
+    private String name;
+    private String email;
     // Basic profile parameters (Optional in partial requests)
     private String companyName;
     private String supportPhoneNumber;
     private String taxIdentificationNumber;
+    private String image;
 
     // Address parameters (Optional in partial requests)
     private String streetAddress;
